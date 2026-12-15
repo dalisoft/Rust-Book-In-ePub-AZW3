@@ -178,6 +178,13 @@ export function recipeHash(root: string, book: BookConfig): string {
   );
 }
 
+function isPrintBook(response: { bytes: Buffer }): boolean {
+  return (
+    response.bytes.length >= 1000 &&
+    /<main(?:\s|>)/i.test(response.bytes.toString("utf8"))
+  );
+}
+
 export async function scanBook(
   key: string,
   book: BookConfig,
@@ -187,10 +194,17 @@ export async function scanBook(
   sourceDir: string,
   imageLimit: ReturnType<typeof pLimit>,
 ): Promise<Source> {
-  const response = await fetchSource(url);
+  // A 200 response can still be a truncated page or a CDN/error body; retry
+  // those like transient HTTP failures instead of failing the whole run.
+  let response = await fetchSource(url);
+  for (let attempt = 1; attempt < 3; attempt++) {
+    if (!response.ok || isPrintBook(response)) break;
+    await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+    response = await fetchSource(url);
+  }
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   const bytes = response.bytes;
-  if (bytes.length < 1000 || !/<main(?:\s|>)/i.test(bytes.toString("utf8")))
+  if (!isPrintBook(response))
     throw new Error(`${url}: response does not contain a print-book <main>`);
   const folder = path.join(sourceDir, key);
   fs.mkdirSync(folder, { recursive: true });

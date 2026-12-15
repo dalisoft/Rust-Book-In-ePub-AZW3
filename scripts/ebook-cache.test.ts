@@ -393,6 +393,35 @@ test("downloads retry a truncated body after successfully receiving headers", as
   assert.deepEqual(response.bytes, expected);
 });
 
+test("source scanner retries a 200 response that is not the print book", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ebook-cache-test-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  let requests = 0;
+  const page = `<html><main><h1>Book</h1>${"content ".repeat(250)}</main></html>`;
+  const server = createServer((_request, response) => {
+    requests++;
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end(requests < 3 ? "<html>temporarily unavailable</html>" : page);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const url = `http://127.0.0.1:${address.port}/print.html`;
+  const book = { print_url: url, file_name: "test.pdf" };
+  const scanned = await scanBook(
+    "Test",
+    book,
+    url,
+    sha256("recipe"),
+    undefined,
+    dir,
+    pLimit(2),
+  );
+  assert.equal(requests, 3);
+  assert.equal(scanned.sha256, sha256(page));
+});
+
 test("source scanner catches image-only edits and missing-image recovery", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ebook-cache-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
