@@ -42,8 +42,8 @@ jobs:
                   mkdir -p .cache/bun
                   curl --fail --location --show-error --silent \
                     --output .cache/bun/bun-linux-x64.zip \
-                    https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip
-                  echo '36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  .cache/bun/bun-linux-x64.zip' | sha256sum --check
+                    https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip
+                  echo '94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb  .cache/bun/bun-linux-x64.zip' | sha256sum --check
                   unzip -q .cache/bun/bun-linux-x64.zip -d .cache/bun
                   rm -- .cache/bun/bun-linux-x64.zip
                   .cache/bun/bun-linux-x64/bun --version
