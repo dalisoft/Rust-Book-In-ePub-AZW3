@@ -33,7 +33,7 @@
         "oxfmt": "^0.83.0",
         "oxlint": "^1.98.0",
         "simple-git-hooks": "^2.14.0",
-        "typescript": "^7.0.2"
+        "typescript": "^7.1.2"
     },
     "simple-git-hooks": {
         "pre-commit": "bun run lint && bun run format && bun run knip && node src/generate-site.ts && git add docs/index.html"
